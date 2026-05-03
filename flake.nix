@@ -35,21 +35,27 @@
 
           cp -r dist package.json node_modules $out/lib/notebooklm-mcp/
 
-          # Fix both revisions and both directory name variants patchright looks for
-          mkdir -p $out/lib/notebooklm-mcp/node_modules/patchright-core/.local-browsers/chromium-1217/chrome-linux64
-          mkdir -p $out/lib/notebooklm-mcp/node_modules/patchright-core/.local-browsers/chromium-1194/chrome-linux
+          local browsersDir=$out/lib/notebooklm-mcp/node_modules/patchright-core/.local-browsers
 
-          ln -s ${pkgs.chromium}/bin/chromium \
-            $out/lib/notebooklm-mcp/node_modules/patchright-core/.local-browsers/chromium-1217/chrome-linux64/chrome
-          ln -s ${pkgs.chromium}/bin/chromium \
-            $out/lib/notebooklm-mcp/node_modules/patchright-core/.local-browsers/chromium-1194/chrome-linux/chrome
+          mkdir -p $browsersDir/chromium-1194/chrome-linux
+          ln -s ${pkgs.chromium}/bin/chromium $browsersDir/chromium-1194/chrome-linux/chrome
 
-          cat > $out/bin/notebooklm-mcp <<EOF
+          mkdir -p $browsersDir/chromium_headless_shell-1194/chrome-linux
+          ln -s ${pkgs.chromium}/bin/chromium $browsersDir/chromium_headless_shell-1194/chrome-linux/headless_shell
+
+          cat > $out/bin/notebooklm-mcp << 'WRAPPER'
           #!/bin/sh
           export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
           export PLAYWRIGHT_BROWSERS_PATH=0
-          exec ${pkgs.nodejs_22}/bin/node $out/lib/notebooklm-mcp/dist/index.js "\$@"
-          EOF
+          export BROWSER_CHANNEL=chromium
+          exec __NODEJS__ __INDEXJS__ "$@"
+          WRAPPER
+
+          sed -i \
+            -e "s|__NODEJS__|${pkgs.nodejs_22}/bin/node|" \
+            -e "s|__INDEXJS__|$out/lib/notebooklm-mcp/dist/index.js|" \
+            $out/bin/notebooklm-mcp
+
           chmod +x $out/bin/notebooklm-mcp
         '';
 
